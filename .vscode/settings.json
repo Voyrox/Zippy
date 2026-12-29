@@ -1,0 +1,6 @@
+{
+  "cmake.buildDirectory": "${workspaceFolder}/build/vscode",
+  "cmake.configureSettings": {
+    "BUILD_TESTING": true
+  }
+}

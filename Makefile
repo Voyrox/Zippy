@@ -1,15 +1,20 @@
 BUILD_DIR ?= build
 PREFIX ?= /usr/local
 CMAKE ?= cmake
+CTEST ?= ctest
 CMAKE_BUILD_TYPE ?= Release
 ARGS ?=
 
-.PHONY: build run install clean help
+.PHONY: build test run install clean help
 
 build:
 	$(CMAKE) -DBUILD_DIR=$(BUILD_DIR) -DSOURCE_DIR=$(CURDIR) -P cmake/prepare_build.cmake
-	$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE)
+	$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE) $(CMAKE_TEST_OPTIONS)
 	$(CMAKE) --build $(BUILD_DIR)
+
+test: CMAKE_TEST_OPTIONS = -DBUILD_TESTING=ON
+test: build
+	cd "$(BUILD_DIR)" && $(CTEST) --output-on-failure -C "$(CMAKE_BUILD_TYPE)"
 
 run: build
 	$(BUILD_DIR)/zippy $(ARGS)
@@ -26,6 +31,7 @@ clean:
 help:
 	@echo "Targets:"
 	@echo "  build           Configure and build the C++ project"
+	@echo "  test            Build and run the CTest suite (requires Python 3)"
 	@echo "  run             Build and run locally (set ARGS=\"./path\")"
 	@echo "  install         Install to PREFIX/bin (default: /usr/local/bin)"
 	@echo "  clean           Remove the CMake build directory"

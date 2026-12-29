@@ -52,6 +52,7 @@ Zippy uses a simple `Zippy.json` config file for command templates, debounce tim
   - [Logging](#logging)
   - [Development](#development)
   - [Testing and Verification](#testing-and-verification)
+    - [Run tests in VS Code](#run-tests-in-vs-code)
   - [Troubleshooting](#troubleshooting)
     - [`zippy: command not found`](#zippy-command-not-found)
     - [no command runs after a change](#no-command-runs-after-a-change)
@@ -280,6 +281,29 @@ Run:
 zippy .
 ```
 
+To see a server restart in the same terminal, run the bundled Express example from the repository root:
+
+```bash
+make build
+cd test/NodeJS
+npm ci
+../../build/zippy app.js
+```
+
+Leave Zippy running, change `Hello World!` to `Hello from Zippy!` in `app.js`, and save. The status row updates in place while the app output stays in scrollback:
+
+```text
+Zippy  /  app.js
+  $ node app.js
+
+Example app listening on port 3000
+22:14:39  app.js changed  /  restarting as #2
+Example app listening on port 3000
+Running #2  |  Ctrl+C to stop
+```
+
+Refresh <http://localhost:3000> to see the new response. If a save breaks the app, Zippy shows the error and keeps watching. Press Ctrl+C to stop Zippy and the server. Redirect output or set `NO_COLOR=1` to use regular log lines instead of the live status row.
+
 ### Watch one file
 
 ```json
@@ -324,13 +348,14 @@ Clear logs:
 zippy --clear
 ```
 
-Example output:
+Example from the log file:
 
 ```text
-2026-03-11 12:45:28.038 [INFO] zippy Starting Zippy v1.3.1
-2026-03-11 12:45:28.039 [INFO] zippy Watching file: /home/user/project/src/main.cpp
-2026-03-11 12:45:29.201 [INFO] zippy Running: make && ./build/out
-2026-03-11 12:45:33.812 [WARN] zippy File changed; re-running command...
+2026-03-11 12:45:28.038 [INFO] zippy Watching app.js
+2026-03-11 12:45:28.039 [INFO] zippy Logging to: zippy.log
+2026-03-11 12:45:28.039 [INFO] zippy Run #1: node app.js
+Example app listening on port 3000
+2026-03-11 12:45:33.812 [WARN] zippy Changed app.js -> restarting
 ```
 
 ## Development
@@ -364,38 +389,28 @@ make build
 
 ## Testing and Verification
 
-The repository currently uses manual verification rather than an automated test framework.
+Run the automated integration tests on Linux or WSL:
 
-Manual smoke test:
-
-```bash
-make clean
-make build
-./build/zippy --version
-./build/zippy --generate
-./build/zippy --config
-./build/zippy ./src
+```sh
+make test
 ```
 
-Recommended checks before a release:
+The suite uses CTest and the Python 3 standard library. It checks CLI flags and configuration, saves and restarts, output logging, the live terminal status row, and Ctrl+C cleanup. It needs neither Node.js nor a free network port.
 
-```bash
-make build
-./build/zippy --help
-./build/zippy --version
-./build/zippy --generate
-./build/zippy --config
+To use CMake directly:
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build
+(cd build && ctest --output-on-failure)
 ```
 
-Future automated test coverage should include:
+### Run tests in VS Code
 
-- config loading defaults
-- command placeholder expansion
-- log file creation and clearing
-- CLI aliases
-- invalid path handling
-- child-process output capture
-- debounce timing behaviour
+On Windows, open the folder in a **WSL** window (`WSL: Reopen Folder in WSL`) so VS Code uses the Linux compiler and Python. On Linux, open it directly.
+
+- **Run the whole suite:** Open the Command Palette, choose **Tasks: Run Task**, then **Zippy: Run Tests**.
+- **Run individual tests:** Install the recommended **CMake Tools** extension in the current workspace environment. Run **CMake: Configure** (choose a Linux compiler kit if prompted), then **CMake: Build**. Open the **Testing** view to run individual `zippy.*` tests.
 
 ## Troubleshooting
 
@@ -453,14 +468,13 @@ The `ignore` field is parsed for compatibility and future use, but it is not cur
 - Uses polling with `stat()` rather than `inotify` or `epoll`
 - Watches modification time rather than semantic file contents
 - The `ignore` config field is not currently enforced
-- No automated test target is currently included
 - Commands are executed through `/bin/sh -c`, so shell escaping matters
+- Watched commands run in a separate process group and should use non-interactive input
 
 ## Roadmap
 
 - [ ] Implement ignore pattern matching
-- [ ] Add automated unit tests
-- [ ] Add GitHub Actions CI
+- [ ] Add unit tests for internal helpers
 - [ ] Add `inotify` backend for lower-latency Linux watching
 - [ ] Add recursive directory filtering
 - [ ] Add structured JSON output mode
