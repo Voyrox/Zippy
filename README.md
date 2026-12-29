@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="./image.png" alt="Zippy code execution demo" width="50%">
+<img src="./image.png" alt="Zippy code execution demo" width="100%">
 
 <em>A lightweight Linux file watcher for fast edit-build-run loops.</em>
 
